@@ -1,0 +1,8 @@
+@model List<AuditEntry>
+@{ ViewData["Title"] = "Audit log"; }
+<div class="page-head"><div><h1 class="page-title">Audit log</h1><p class="page-sub">Who did what (latest 300 entries).</p></div>
+ <form class="ms-auto d-flex gap-2" method="get"><input name="q" value="@ViewBag.Query" class="form-control" placeholder="Search…" /><button class="btn btn-primary">Search</button></form></div>
+<div class="card">@if (Model.Count == 0) { <div class="empty"><i class="bi bi-clipboard"></i>No entries.</div> } else {
+<div class="table-responsive"><table class="table table-hover table-sm"><thead><tr><th>When</th><th>User</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead><tbody>
+@foreach (var a in Model) { <tr><td class="nowrap">@a.CreatedAt.ToString("dd MMM HH:mm:ss")</td><td>@(a.Username ?? "system")</td><td><span class="badge text-bg-light border">@a.Action</span></td><td>@a.Entity @a.EntityId</td><td class="small text-body-secondary">@a.Details</td></tr> }
+</tbody></table></div> }</div>

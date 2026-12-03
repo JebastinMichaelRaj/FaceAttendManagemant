@@ -1,0 +1,9 @@
+@model ErrorViewModel
+@{ ViewData["Title"] = "Error"; }
+<div class="@(User.Identity?.IsAuthenticated == true ? "" : "auth-wrap")">
+<div class="card p-5 text-center mx-auto" style="max-width:560px">
+  <i class="bi bi-@(Model.Status == 404 ? "compass" : Model.Status == 503 ? "plug" : "exclamation-octagon") fs-1 text-@(Model.Status == 503 ? "warning" : "danger")"></i>
+  <h3 class="mt-3">@(Model.Status switch { 404 => "Not found", 403 or 401 => "Not allowed", 503 => "Service unavailable", _ => "Something went wrong" })</h3>
+  <p class="text-body-secondary">@Model.Message</p>
+  <div class="d-flex gap-2 justify-content-center"><a class="btn btn-primary" href="/">Go to dashboard</a><a class="btn btn-outline-secondary" href="javascript:history.back()">Go back</a></div>
+</div></div>

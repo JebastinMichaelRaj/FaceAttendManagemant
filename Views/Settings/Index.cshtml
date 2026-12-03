@@ -1,0 +1,11 @@
+@model List<SettingItem>
+@{ ViewData["Title"] = "Settings"; }
+<div class="page-head"><div><h1 class="page-title">Settings</h1><p class="page-sub">Recognition and reporting rules. Changes apply within 30 seconds.</p></div><a class="ms-auto btn btn-outline-secondary" asp-action="Audit"><i class="bi bi-clipboard-data me-1"></i>Audit log</a></div>
+<div class="card" style="max-width:860px"><div class="card-body"><form asp-action="Save" method="post">
+@foreach (var s in Model) {
+  var vid = "v_" + s.SettingKey;
+  <div class="row g-2 mb-3 align-items-start"><div class="col-md-4"><label class="form-label fw-semibold mb-0" for="@vid">@s.SettingKey</label></div>
+   <div class="col-md-8"><input class="form-control" id="@vid" name="values[@s.SettingKey]" value="@s.SettingValue" /><div class="form-text">@s.Description</div></div></div> }
+  <button class="btn btn-primary">Save settings</button>
+</form></div></div>
+<div class="card mt-3" style="max-width:860px"><div class="card-body small text-body-secondary"><i class="bi bi-info-circle me-1"></i><b>Tuning the match threshold:</b> lower (e.g. 0.45) = stricter, fewer false matches but more "unknown" faces; higher (e.g. 0.6) = more lenient. The default 0.50 with an ambiguity margin of 0.04 works well for classroom webcams.</div></div>

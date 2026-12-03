@@ -1,0 +1,40 @@
+@model LiveViewModel
+@{
+    ViewData["Title"] = "Live scan";
+    var s = Model.Session;
+    var present = Model.Roster.Count(r => r.Status is "Present" or "Late");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+}
+<div class="page-head">
+  <div><h1 class="page-title">Live attendance · @s.CourseCode</h1><p class="page-sub">@s.Title · @s.StartTime.ToString(@"hh\:mm")–@s.EndTime.ToString(@"hh\:mm") · students look at the camera one after another, or in a group</p></div>
+  <div class="ms-auto d-flex gap-2"><button class="btn btn-outline-secondary" id="btnStop"><i class="bi bi-pause-fill me-1"></i>Pause</button><a class="btn btn-outline-primary" asp-controller="Sessions" asp-action="Details" asp-route-id="@s.SessionId"><i class="bi bi-list-check me-1"></i>Register</a></div>
+</div>
+<div id="banner" class="alert alert-warning mb-3" hidden></div>
+<div class="row g-3">
+  <div class="col-xl-6">
+    <div class="cam">
+      <video id="cam" playsinline muted></video><canvas id="overlay"></canvas><div class="scanline" id="scanline" hidden></div>
+      <div class="overlay" id="cover"><div><div class="spinner-border text-light mb-3"></div><div>Loading…</div></div></div>
+      <div class="hud"><span class="chip"><i class="bi bi-person-bounding-box"></i><span id="faceCount">0</span> face(s) in view</span><span class="chip ms-auto"><i class="bi bi-broadcast"></i> Session open</span></div>
+    </div>
+    <div class="card mt-3"><div class="card-body py-3"><div class="d-flex justify-content-between mb-1"><span class="fw-semibold">Present</span><span><b id="presentCount">@present</b> / <span id="totalCount">@Model.Roster.Count</span> · <span id="progressPct">0%</span></span></div>
+      <div class="progress" style="height:10px"><div class="progress-bar bg-success" id="progressBar" style="width:@(Model.Roster.Count == 0 ? 0 : 100 * present / Model.Roster.Count)%"></div></div></div></div>
+  </div>
+  <div class="col-xl-3 col-md-6"><div class="card h-100"><div class="card-header"><i class="bi bi-lightning-charge text-warning"></i>Live feed</div><div class="card-body pt-2 feed" id="feed"><div class="empty py-4" id="feedEmpty"><i class="bi bi-person-video"></i>Waiting for faces…</div></div></div></div>
+  <div class="col-xl-3 col-md-6"><div class="card h-100"><div class="card-header"><i class="bi bi-people text-primary"></i>Class</div><div class="card-body pt-2 feed" style="max-height:520px">
+    <div class="d-grid gap-2">
+    @foreach (var r in Model.Roster) {
+      <div class="roster-chip @(r.Status == "Present" ? "present" : r.Status == "Late" ? "late" : "")" data-student="@r.StudentId">@Ui.Avatar(r.FullName, r.PhotoBlobName, 34)
+        <div class="flex-grow-1 lh-sm"><div class="fw-semibold small">@r.FullName</div><small class="text-body-secondary st">@(r.Status is null ? (r.FaceCount == 0 ? "No face enrolled" : "Not marked") : r.Status + (r.MarkedAt is { } m ? " · " + m.ToString("HH:mm") : ""))</small></div></div> }
+    </div></div></div></div>
+</div>
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/@@vladmandic/face-api@1.7.12/dist/face-api.js"></script>
+<script src="~/js/face.js" asp-append-version="true"></script>
+<script>
+window.LIVE = { sessionId: @s.SessionId, minScore: @Model.MinDetectionScore.ToString(inv), maxFaces: @Model.MaxFaces,
+  markedIds: @Json.Serialize(Model.Roster.Where(r => r.Status is "Present" or "Late").Select(r => r.StudentId)) };
+document.getElementById('progressPct').textContent = document.getElementById('progressBar').style.width;
+</script>
+<script src="~/js/live.js" asp-append-version="true"></script>
+}

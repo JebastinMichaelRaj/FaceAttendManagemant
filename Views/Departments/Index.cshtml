@@ -1,0 +1,24 @@
+@model List<Department>
+@{ ViewData["Title"] = "Departments"; }
+<div class="page-head"><div><h1 class="page-title">Departments</h1></div><button class="ms-auto btn btn-gradient" data-bs-toggle="modal" data-bs-target="#dlg" data-id="" data-code="" data-name=""><i class="bi bi-plus-lg me-1"></i>New department</button></div>
+<div class="card">
+@if (Model.Count == 0) { <div class="empty"><i class="bi bi-diagram-3"></i>No departments yet.</div> } else {
+<div class="table-responsive"><table class="table table-hover"><thead><tr><th>Code</th><th>Name</th><th>Students</th><th>Courses</th><th></th></tr></thead><tbody>
+@foreach (var d in Model) { <tr><td><b>@d.Code</b></td><td>@d.Name</td><td>@d.StudentCount</td><td>@d.CourseCount</td>
+ <td class="text-end nowrap"><button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#dlg" data-id="@d.DepartmentId" data-code="@d.Code" data-name="@d.Name"><i class="bi bi-pencil"></i></button>
+ <form class="d-inline" asp-action="Delete" asp-route-id="@d.DepartmentId" method="post" data-confirm="Delete @d.Name?"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form></td></tr> }
+</tbody></table></div> }
+</div>
+<div class="modal fade" id="dlg" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><form class="modal-content" asp-action="Save" method="post">
+  <div class="modal-header"><h5 class="modal-title">Department</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body"><input type="hidden" name="id" id="d_id" />
+    <div class="mb-3"><label class="form-label">Code</label><input class="form-control" name="code" id="d_code" maxlength="20" required /></div>
+    <div><label class="form-label">Name</label><input class="form-control" name="name" id="d_name" maxlength="120" required /></div></div>
+  <div class="modal-footer"><button class="btn btn-primary">Save</button></div></form></div></div>
+@section Scripts {
+<script>
+document.getElementById('dlg').addEventListener('show.bs.modal', e => {
+  const b = e.relatedTarget; d_id.value = b.dataset.id || ''; d_code.value = b.dataset.code || ''; d_name.value = b.dataset.name || '';
+});
+</script>
+}

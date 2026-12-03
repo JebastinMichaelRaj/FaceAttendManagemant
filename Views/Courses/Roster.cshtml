@@ -1,0 +1,53 @@
+@model CourseRosterViewModel
+@{ ViewData["Title"] = Model.Course.Code; var c = Model.Course; }
+<div class="page-head"><div><h1 class="page-title">@c.Code · @c.Name</h1><p class="page-sub">@Model.Students.Count enrolled · @(c.TeacherName ?? "no teacher") · late after @c.LateAfterMinutes min</p></div>
+  <div class="ms-auto d-flex gap-2"><a class="btn btn-gradient" asp-controller="Sessions" asp-action="Create" asp-route-courseId="@c.CourseId"><i class="bi bi-plus-lg me-1"></i>New session</a>
+  <a class="btn btn-outline-secondary" asp-controller="Reports" asp-action="Index" asp-route-CourseId="@c.CourseId"><i class="bi bi-bar-chart me-1"></i>Report</a></div></div>
+<div class="row g-3">
+ <div class="col-lg-8"><div class="card">
+  <div class="card-header"><i class="bi bi-people text-primary"></i>Class list<input class="form-control form-control-sm ms-auto" style="max-width:220px" placeholder="Filter…" data-filter="#rosterTable" /></div>
+  @if (Model.Students.Count == 0) { <div class="empty"><i class="bi bi-person-plus"></i>No students enrolled yet. Add them on the right.</div> } else {
+  <div class="table-responsive"><table class="table table-hover" id="rosterTable"><thead><tr><th>Student</th><th>Roll no.</th><th>Face</th><th></th></tr></thead><tbody>
+  @foreach (var s in Model.Students) {
+   <tr><td><div class="d-flex align-items-center gap-3">@Ui.Avatar(s.FullName, s.PhotoBlobName, 36)<a class="text-decoration-none fw-semibold" asp-controller="Students" asp-action="Details" asp-route-id="@s.StudentId">@s.FullName</a></div></td>
+   <td>@s.RollNumber</td>
+   <td>@if (s.FaceCount > 0) { <span class="badge badge-soft bg-success-subtle text-success-emphasis"><i class="bi bi-person-check-fill"></i> Ready</span> } else { <a class="badge badge-soft bg-warning-subtle text-warning-emphasis text-decoration-none" asp-controller="Students" asp-action="Enroll" asp-route-id="@s.StudentId"><i class="bi bi-person-exclamation"></i> Enrol face</a> }</td>
+   <td class="text-end"><form asp-action="Unenroll" asp-route-id="@c.CourseId" method="post" data-confirm="Remove @s.FullName from this course?"><input type="hidden" name="studentId" value="@s.StudentId" /><button class="btn btn-sm btn-outline-danger" title="Remove"><i class="bi bi-x-lg"></i></button></form></td></tr> }
+  </tbody></table></div> }
+ </div></div>
+ <div class="col-lg-4">
+  <div class="card mb-3"><div class="card-header"><i class="bi bi-person-plus text-primary"></i>Add a student</div><div class="card-body">
+    <input class="form-control mb-2" id="pick" placeholder="Search name or roll number…" autocomplete="off" />
+    <div id="results" class="list-group"></div>
+    <form asp-action="Enroll" asp-route-id="@c.CourseId" method="post" id="enrollForm"><input type="hidden" name="studentId" id="studentId" /></form>
+  </div></div>
+  <div class="card"><div class="card-header"><i class="bi bi-people-fill text-primary"></i>Bulk enrol</div><div class="card-body">
+    <form asp-action="EnrollBulk" asp-route-id="@c.CourseId" method="post" class="row g-2">
+      <div class="col-12"><select name="departmentId" class="form-select"><option value="">Any department</option>@foreach (var d in Model.Departments) { <option value="@d.DepartmentId">@d.Name</option> }</select></div>
+      <div class="col-6"><input name="year" type="number" min="1" max="10" class="form-control" placeholder="Year" /></div>
+      <div class="col-6"><input name="section" class="form-control" placeholder="Section" /></div>
+      <div class="col-12 d-grid"><button class="btn btn-outline-primary">Enrol all matching students</button></div>
+    </form></div></div>
+ </div>
+</div>
+@section Scripts {
+<script>
+(function () {
+  const input = document.getElementById('pick'), box = document.getElementById('results'); let t;
+  async function search() {
+    try {
+      const list = await FA.api(`@Url.Action("Candidates", new { id = c.CourseId })?q=${encodeURIComponent(input.value)}`);
+      box.innerHTML = list.length ? '' : '<div class="small text-body-secondary p-2">No matching students outside this course.</div>';
+      list.slice(0, 8).forEach(s => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'list-group-item list-group-item-action d-flex justify-content-between';
+        b.innerHTML = `<span>${FA.esc(s.fullName)} <small class="text-body-secondary">${FA.esc(s.rollNumber)}</small></span><i class="bi bi-plus-circle text-primary"></i>`;
+        b.onclick = () => { document.getElementById('studentId').value = s.studentId; document.getElementById('enrollForm').submit(); };
+        box.appendChild(b);
+      });
+    } catch (e) { box.innerHTML = '<div class="text-danger small p-2">' + FA.esc(e.message) + '</div>'; }
+  }
+  input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(search, 250); });
+  input.addEventListener('focus', search, { once: true });
+})();
+</script>
+}

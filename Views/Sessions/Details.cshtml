@@ -1,0 +1,72 @@
+@model SessionDetailsViewModel
+@{
+    ViewData["Title"] = Model.Session.CourseCode + " session";
+    var s = Model.Session;
+    var notMarked = Model.Roster.Count(r => r.Status is null);
+    var d = s.SessionDate.ToString("yyyy-MM-dd");
+}
+<div class="page-head">
+  <div><h1 class="page-title">@s.Title</h1>
+    <p class="page-sub"><b>@s.CourseCode</b> · @s.CourseName · @s.SessionDate.ToString("ddd, dd MMM yyyy") · @s.StartTime.ToString(@"hh\:mm")–@s.EndTime.ToString(@"hh\:mm") · late after @s.LateAfterMinutes min &nbsp;@Ui.Badge(s.Status)</p></div>
+  <div class="ms-auto d-flex gap-2 flex-wrap">
+    @if (s.Status == "Scheduled") { <form asp-action="Start" asp-route-id="@s.SessionId" method="post"><button class="btn btn-success"><i class="bi bi-play-fill me-1"></i>Start session</button></form> }
+    @if (s.Status == "Open") {
+      <a class="btn btn-gradient" asp-controller="Attendance" asp-action="Live" asp-route-id="@s.SessionId"><i class="bi bi-camera-video me-1"></i>Scan faces</a>
+      <form asp-action="Close" asp-route-id="@s.SessionId" method="post" data-confirm="Close the session? Everyone without a record will be marked ABSENT."><button class="btn btn-outline-danger"><i class="bi bi-lock me-1"></i>Close</button></form> }
+    @if (s.Status == "Closed") { <form asp-action="Reopen" asp-route-id="@s.SessionId" method="post"><button class="btn btn-outline-primary"><i class="bi bi-unlock me-1"></i>Re-open</button></form> }
+    <div class="dropdown"><button class="btn btn-outline-secondary" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></button><ul class="dropdown-menu dropdown-menu-end">
+      @if (s.Status != "Closed") { <li><a class="dropdown-item" asp-action="Edit" asp-route-id="@s.SessionId"><i class="bi bi-pencil me-2"></i>Edit session</a></li> }
+      <li><a class="dropdown-item" asp-controller="Attendance" asp-action="Log" asp-route-id="@s.SessionId"><i class="bi bi-clock-history me-2"></i>Recognition log</a></li>
+      <li><a class="dropdown-item" asp-controller="Reports" asp-action="Export" asp-route-report="detailed" asp-route-format="xlsx" asp-route-CourseId="@s.CourseId" asp-route-From="@d" asp-route-To="@d"><i class="bi bi-file-earmark-excel me-2"></i>Download register (Excel)</a></li>
+      <li><button class="dropdown-item" onclick="window.print()"><i class="bi bi-printer me-2"></i>Print</button></li>
+      <li><hr class="dropdown-divider" /></li>
+      <li><form asp-action="Delete" asp-route-id="@s.SessionId" method="post" data-confirm="Delete this session and all its attendance?"><button class="dropdown-item text-danger"><i class="bi bi-trash me-2"></i>Delete session</button></form></li></ul></div>
+  </div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card kpi"><div class="icon g1"><i class="bi bi-people"></i></div><div><div class="value">@s.EnrolledCount</div><div class="label">Enrolled</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card kpi"><div class="icon g3"><i class="bi bi-check2-circle"></i></div><div><div class="value">@s.PresentCount</div><div class="label">Present (incl. late)</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card kpi"><div class="icon g4"><i class="bi bi-clock"></i></div><div><div class="value">@s.LateCount</div><div class="label">Late</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card kpi"><div class="icon g5"><i class="bi bi-x-circle"></i></div><div><div class="value">@s.AbsentCount</div><div class="label">Absent</div></div></div></div>
+</div>
+<div class="card">
+  <div class="card-header"><i class="bi bi-list-check text-primary"></i>Register
+    <input class="form-control form-control-sm ms-auto no-print" style="max-width:220px" placeholder="Filter…" data-filter="#register" />
+    @if (notMarked > 0) {
+    <form asp-controller="Attendance" asp-action="MarkRemaining" method="post" class="d-flex gap-1 no-print" data-confirm="Set all @notMarked unmarked students to the chosen status?">
+      <input type="hidden" name="sessionId" value="@s.SessionId" />
+      <select name="status" class="form-select form-select-sm"><option>Absent</option><option>Present</option><option>Excused</option></select>
+      <button class="btn btn-sm btn-outline-primary nowrap">Mark @notMarked remaining</button></form> }
+  </div>
+  @if (Model.Roster.Count == 0) { <div class="empty"><i class="bi bi-people"></i>No students are enrolled in this course. <a asp-controller="Courses" asp-action="Roster" asp-route-id="@s.CourseId">Add students</a>.</div> } else {
+  <div class="table-responsive"><table class="table table-hover" id="register"><thead><tr><th>Student</th><th>Status</th><th>Method</th><th>Time</th><th>Confidence</th><th>Capture</th><th class="no-print"></th></tr></thead><tbody>
+  @foreach (var r in Model.Roster) {
+    <tr><td><div class="d-flex align-items-center gap-3">@Ui.Avatar(r.FullName, r.PhotoBlobName, 36)<div><div class="fw-semibold">@r.FullName</div><small class="text-body-secondary">@r.RollNumber @if (r.FaceCount == 0) { <span class="text-warning">· no face enrolled</span> }</small></div></div></td>
+    <td>@Ui.Badge(r.Status)@if (!string.IsNullOrEmpty(r.Remarks) && r.Method == "Manual") { <div><small class="text-body-secondary">@r.Remarks</small></div> }</td>
+    <td>@(r.Method is null ? "–" : r.Method == "Face" ? "📷 Face" : r.Method == "Manual" ? "✋ Manual" : "⚙ System")</td>
+    <td class="nowrap">@(r.MarkedAt?.ToString("HH:mm:ss") ?? "–")</td>
+    <td>@(r.Confidence is { } cf ? Math.Round(cf * 100) + "%" : "–")</td>
+    <td>@if (!string.IsNullOrEmpty(r.CaptureBlobName)) { <a href="/media/captures/@r.CaptureBlobName" target="_blank" rel="noopener"><img src="/media/captures/@r.CaptureBlobName" alt="capture" width="52" height="40" style="object-fit:cover;border-radius:8px" loading="lazy" onerror="this.parentElement.textContent='–'" /></a> } else { <span>–</span> }</td>
+    <td class="text-end nowrap no-print">
+      <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#manual" data-student="@r.StudentId" data-name="@r.FullName" data-status="@r.Status"><i class="bi bi-pencil-square"></i> Edit</button>
+      @if (r.AttendanceId is not null) { <form class="d-inline" asp-controller="Attendance" asp-action="Clear" method="post" data-confirm="Remove this record?"><input type="hidden" name="sessionId" value="@s.SessionId" /><input type="hidden" name="studentId" value="@r.StudentId" /><button class="btn btn-sm btn-outline-danger" title="Clear record"><i class="bi bi-eraser"></i></button></form> }
+    </td></tr> }
+  </tbody></table></div> }
+</div>
+<div class="modal fade" id="manual" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><form class="modal-content" asp-controller="Attendance" asp-action="SetManual" method="post">
+  <div class="modal-header"><h5 class="modal-title">Set attendance</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body"><input type="hidden" name="sessionId" value="@s.SessionId" /><input type="hidden" name="studentId" id="m_student" />
+    <p class="fw-semibold" id="m_name"></p>
+    <div class="btn-group w-100 mb-3" role="group">
+      @foreach (var st in AttStatus.All) { var rid = "st_" + st; <input type="radio" class="btn-check" name="status" value="@st" id="@rid" required /><label class="btn btn-outline-primary" for="@rid">@st</label> }
+    </div>
+    <label class="form-label">Remarks (optional)</label><input class="form-control" name="remarks" maxlength="250" placeholder="e.g. Medical leave" /></div>
+  <div class="modal-footer"><button class="btn btn-primary">Save</button></div></form></div></div>
+@section Scripts {
+<script>
+document.getElementById('manual').addEventListener('show.bs.modal', e => {
+  const b = e.relatedTarget; m_student.value = b.dataset.student; m_name.textContent = b.dataset.name;
+  document.querySelectorAll('#manual input[name=status]').forEach(r => r.checked = r.value === b.dataset.status);
+});
+</script>
+}

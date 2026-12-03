@@ -1,0 +1,39 @@
+@model StudentListViewModel
+@{ ViewData["Title"] = "Students"; }
+<div class="page-head">
+  <div><h1 class="page-title">Students</h1><p class="page-sub">@Model.Total student(s) · face status shown per student</p></div>
+  @if (User.IsAdmin()) {
+  <div class="ms-auto d-flex gap-2"><a class="btn btn-outline-secondary" asp-action="Import"><i class="bi bi-upload me-1"></i>Import CSV</a><a class="btn btn-gradient" asp-action="Create"><i class="bi bi-plus-lg me-1"></i>Add student</a></div> }
+</div>
+<div class="card mb-3"><div class="card-body py-3">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-4"><label class="form-label small mb-1">Search</label><input name="Search" value="@Model.Search" class="form-control" placeholder="Name, roll number or email" /></div>
+    <div class="col-md-3"><label class="form-label small mb-1">Department</label>
+      <select name="DepartmentId" class="form-select"><option value="">All</option>@foreach (var d in Model.Departments) { <option value="@d.DepartmentId" selected="@(Model.DepartmentId == d.DepartmentId)">@d.Name</option> }</select></div>
+    <div class="col-md-3"><label class="form-label small mb-1">Course</label>
+      <select name="CourseId" class="form-select"><option value="">All</option>@foreach (var c in Model.Courses) { <option value="@c.CourseId" selected="@(Model.CourseId == c.CourseId)">@c.Code</option> }</select></div>
+    <div class="col-md-2 d-grid"><button class="btn btn-primary"><i class="bi bi-search me-1"></i>Filter</button></div>
+  </form></div></div>
+<div class="card">
+  @if (Model.Students.Count == 0) { <div class="empty"><i class="bi bi-people"></i>No students found.</div> }
+  else {
+  <div class="table-responsive"><table class="table table-hover"><thead><tr><th>Student</th><th>Roll no.</th><th>Department</th><th>Year / Sec</th><th>Face</th><th>Status</th><th></th></tr></thead><tbody>
+  @foreach (var s in Model.Students) {
+    <tr>
+      <td><div class="d-flex align-items-center gap-3">@Ui.Avatar(s.FullName, s.PhotoBlobName, 40)<div><a class="fw-semibold text-decoration-none" asp-action="Details" asp-route-id="@s.StudentId">@s.FullName</a><div class="small text-body-secondary">@s.Email</div></div></div></td>
+      <td class="nowrap">@s.RollNumber</td><td>@s.DepartmentName</td><td>@(s.YearOfStudy?.ToString() ?? "–") / @(s.Section ?? "–")</td>
+      <td>@if (s.FaceCount > 0) { <span class="badge badge-soft bg-success-subtle text-success-emphasis"><i class="bi bi-person-check-fill"></i> @s.FaceCount sample(s)</span> } else { <span class="badge badge-soft bg-warning-subtle text-warning-emphasis"><i class="bi bi-person-exclamation"></i> Not enrolled</span> }</td>
+      <td>@if (s.IsActive) { <span class="badge badge-soft bg-success-subtle text-success-emphasis">Active</span> } else { <span class="badge badge-soft bg-secondary-subtle text-secondary-emphasis">Inactive</span> }</td>
+      <td class="text-end nowrap">
+        <a class="btn btn-sm btn-outline-primary" asp-action="Enroll" asp-route-id="@s.StudentId"><i class="bi bi-camera"></i> Face</a>
+        <a class="btn btn-sm btn-outline-secondary" asp-action="Details" asp-route-id="@s.StudentId">View</a>
+        @if (User.IsAdmin()) { <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@s.StudentId"><i class="bi bi-pencil"></i></a> }
+      </td></tr> }
+  </tbody></table></div>
+  @if (Model.Pages > 1) {
+  <div class="card-body d-flex justify-content-between align-items-center pt-2"><small class="text-body-secondary">Page @Model.Page of @Model.Pages</small>
+    <div class="btn-group">
+      <a class="btn btn-outline-secondary btn-sm @(Model.Page <= 1 ? "disabled" : "")" asp-action="Index" asp-all-route-data='new Dictionary<string,string?>{["Search"]=Model.Search,["DepartmentId"]=Model.DepartmentId?.ToString(),["CourseId"]=Model.CourseId?.ToString(),["Page"]=(Model.Page-1).ToString()}'>Prev</a>
+      <a class="btn btn-outline-secondary btn-sm @(Model.Page >= Model.Pages ? "disabled" : "")" asp-action="Index" asp-all-route-data='new Dictionary<string,string?>{["Search"]=Model.Search,["DepartmentId"]=Model.DepartmentId?.ToString(),["CourseId"]=Model.CourseId?.ToString(),["Page"]=(Model.Page+1).ToString()}'>Next</a>
+    </div></div> } }
+</div>

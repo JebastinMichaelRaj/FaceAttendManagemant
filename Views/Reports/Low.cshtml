@@ -1,0 +1,19 @@
+@model LowAttendanceViewModel
+@{
+    ViewData["Title"] = "Low attendance";
+    var f = Model.Filter;
+    string F(DateTime d) => d.ToString("yyyy-MM-dd");
+}
+<div class="page-head"><div><h1 class="page-title">Low attendance</h1><p class="page-sub">Students below <b>@Model.Threshold.ToString("0.#")%</b> in the selected period.</p></div>
+  <div class="ms-auto d-flex gap-2 no-print"><a class="btn btn-success" asp-action="Export" asp-route-report="low" asp-route-format="xlsx" asp-route-CourseId="@f.CourseId" asp-route-Threshold="@Model.Threshold" asp-route-From="@F(f.From)" asp-route-To="@F(f.To)"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+  <a class="btn btn-outline-secondary" asp-action="Index" asp-route-From="@F(f.From)" asp-route-To="@F(f.To)">Back to reports</a></div></div>
+<div class="card mb-3 no-print"><div class="card-body py-3"><form method="get" class="row g-2 align-items-end">
+  <div class="col-md-4"><label class="form-label small mb-1">Course</label><select name="CourseId" class="form-select"><option value="">All courses</option>@foreach (var c in Model.Courses) { <option value="@c.CourseId" selected="@(f.CourseId == c.CourseId)">@c.Code</option> }</select></div>
+  <div class="col-md-2"><label class="form-label small mb-1">Below %</label><input name="Threshold" type="number" step="1" min="1" max="100" value="@Model.Threshold.ToString("0")" class="form-control" /></div>
+  <div class="col-md-2"><label class="form-label small mb-1">From</label><input type="date" name="From" value="@F(f.From)" class="form-control" /></div>
+  <div class="col-md-2"><label class="form-label small mb-1">To</label><input type="date" name="To" value="@F(f.To)" class="form-control" /></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-primary">Apply</button></div></form></div></div>
+<div class="card">@if (Model.Rows.Count == 0) { <div class="empty"><i class="bi bi-emoji-smile"></i>Nobody is below the threshold. 🎉</div> } else {
+<div class="table-responsive"><table class="table table-hover"><thead><tr><th>Roll no.</th><th>Student</th><th>Course</th><th>Sessions</th><th>Attended</th><th>Attendance</th></tr></thead><tbody>
+@foreach (var r in Model.Rows) { <tr><td>@r.RollNumber</td><td><a class="text-decoration-none fw-semibold" asp-controller="Students" asp-action="Details" asp-route-id="@r.StudentId">@r.FullName</a></td><td>@r.CourseCode</td><td>@r.TotalSessions</td><td>@r.Attended</td><td>@Ui.Percent(r.Percentage, Model.Threshold)</td></tr> }
+</tbody></table></div> }</div>

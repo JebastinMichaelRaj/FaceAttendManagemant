@@ -1,0 +1,86 @@
+@model DashboardData
+@{
+    ViewData["Title"] = "Dashboard";
+    var k = Model.Kpis;
+    var hour = DateTime.Now.Hour;
+    var greet = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+    var open = Model.TodaySessions.Where(s => s.Status == "Open").ToList();
+}
+<div class="card hero mb-4"><div class="card-body p-4 p-lg-5 d-flex flex-wrap align-items-center gap-3">
+  <div class="flex-grow-1">
+    <div class="opacity-75 mb-1">@DateTime.Now.ToString("dddd, d MMMM yyyy")</div>
+    <h2 class="fw-bold mb-2">@greet, @User.FullName().Split(' ')[0] 👋</h2>
+    <p class="mb-0 opacity-90">@(open.Count > 0 ? $"{open.Count} session(s) are open right now. Start scanning to mark attendance." : k.TodaySessions > 0 ? $"You have {k.TodaySessions} session(s) scheduled today." : "No sessions today. Create one to get started.")</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    @if (open.Count > 0) { <a class="btn btn-light btn-lg" asp-controller="Attendance" asp-action="Live" asp-route-id="@open[0].SessionId"><i class="bi bi-camera-video me-2"></i>Scan now</a> }
+    <a class="btn btn-outline-light btn-lg" asp-controller="Sessions" asp-action="Create"><i class="bi bi-plus-lg me-1"></i>New session</a>
+  </div>
+</div></div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl"><div class="card kpi"><div class="icon g1"><i class="bi bi-people-fill"></i></div><div><div class="value">@k.TotalStudents</div><div class="label">Active students</div></div></div></div>
+  <div class="col-6 col-xl"><div class="card kpi"><div class="icon g2"><i class="bi bi-person-bounding-box"></i></div><div><div class="value">@k.EnrolledFaces</div><div class="label">Faces enrolled</div></div></div></div>
+  <div class="col-6 col-xl"><div class="card kpi"><div class="icon g3"><i class="bi bi-check2-circle"></i></div><div><div class="value">@k.TodayPresent</div><div class="label">Present today</div></div></div></div>
+  <div class="col-6 col-xl"><div class="card kpi"><div class="icon g5"><i class="bi bi-x-circle"></i></div><div><div class="value">@k.TodayAbsent</div><div class="label">Absent today</div></div></div></div>
+  <div class="col-12 col-xl"><div class="card kpi"><div class="icon g4"><i class="bi bi-graph-up-arrow"></i></div><div><div class="value">@(k.Avg30Days is { } a ? a.ToString("0.#") + "%" : "—")</div><div class="label">Avg. attendance (30 days)</div></div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-8"><div class="card h-100"><div class="card-header"><i class="bi bi-bar-chart-fill text-primary"></i>Last 14 days</div>
+    <div class="card-body">@if (Model.Trend.Count == 0) { <div class="empty"><i class="bi bi-bar-chart"></i>No attendance recorded yet.</div> } else { <div class="chart-box"><canvas id="trend"></canvas></div> }</div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header"><i class="bi bi-trophy-fill text-warning"></i>Course attendance (30 days)</div>
+    <div class="card-body">@if (Model.CoursePercentages.Count == 0) { <div class="empty"><i class="bi bi-pie-chart"></i>Close a session to see this.</div> } else { <div class="chart-box"><canvas id="courses"></canvas></div> }</div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7"><div class="card h-100"><div class="card-header"><i class="bi bi-calendar-check text-primary"></i>Today's sessions<a class="ms-auto small" asp-controller="Sessions" asp-action="Index">All sessions</a></div>
+    @if (Model.TodaySessions.Count == 0) { <div class="empty"><i class="bi bi-calendar2-x"></i>No sessions scheduled today.</div> }
+    else {
+    <div class="table-responsive"><table class="table table-hover"><thead><tr><th>Course</th><th>Time</th><th>Status</th><th>Present</th><th></th></tr></thead><tbody>
+      @foreach (var s in Model.TodaySessions) {
+        <tr><td><div class="fw-semibold">@s.CourseCode</div><small class="text-body-secondary">@s.Title</small></td>
+            <td class="nowrap">@s.StartTime.ToString(@"hh\:mm") – @s.EndTime.ToString(@"hh\:mm")</td><td>@Ui.Badge(s.Status)</td>
+            <td>@s.PresentCount / @s.EnrolledCount</td>
+            <td class="text-end nowrap">
+              @if (s.Status == "Open") { <a class="btn btn-sm btn-primary" asp-controller="Attendance" asp-action="Live" asp-route-id="@s.SessionId"><i class="bi bi-camera-video"></i> Scan</a> }
+              <a class="btn btn-sm btn-outline-secondary" asp-controller="Sessions" asp-action="Details" asp-route-id="@s.SessionId">Open</a></td></tr>
+      }</tbody></table></div> }
+  </div></div>
+  <div class="col-lg-5"><div class="card h-100"><div class="card-header"><i class="bi bi-activity text-success"></i>Recent check-ins</div>
+    <div class="card-body pt-2">
+    @if (Model.Recent.Count == 0) { <div class="empty"><i class="bi bi-person-check"></i>No check-ins yet.</div> }
+    @foreach (var r in Model.Recent) {
+      <div class="feed-item"><span>@Ui.Avatar(r.StudentName, null, 38)</span>
+        <div class="flex-grow-1"><div class="fw-semibold">@r.StudentName</div><small class="text-body-secondary">@r.CourseCode · @r.RollNumber · <i class="bi bi-@(r.Method == "Face" ? "camera" : "hand-index")"></i> @r.Method</small></div>
+        <div class="text-end">@Ui.Badge(r.Status)<div><small class="text-body-tertiary">@r.MarkedAt.ToString("dd MMM HH:mm")</small></div></div></div>
+    }</div></div></div>
+</div>
+
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  const trend = @Json.Serialize(Model.Trend.Select(t => new { d = t.Date.ToString("dd MMM"), t.Present, t.Late, t.Absent, t.Excused }));
+  const courses = @Json.Serialize(Model.CoursePercentages.Select(c => new { c.Label, v = c.Percentage }));
+  let charts = [];
+  function draw() {
+    charts.forEach(c => c.destroy()); charts = [];
+    const text = getComputedStyle(document.body).color, grid = getComputedStyle(document.documentElement).getPropertyValue('--fa-border');
+    Chart.defaults.color = text; Chart.defaults.font.family = 'Inter, sans-serif';
+    const t = document.getElementById('trend');
+    if (t) charts.push(new Chart(t, { type: 'bar', data: { labels: trend.map(x => x.d), datasets: [
+      { label: 'Present', data: trend.map(x => x.present), backgroundColor: '#22c55e', borderRadius: 4 },
+      { label: 'Late', data: trend.map(x => x.late), backgroundColor: '#f59e0b', borderRadius: 4 },
+      { label: 'Absent', data: trend.map(x => x.absent), backgroundColor: '#ef4444', borderRadius: 4 },
+      { label: 'Excused', data: trend.map(x => x.excused), backgroundColor: '#06b6d4', borderRadius: 4 }] },
+      options: { maintainAspectRatio: false, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, grid: { color: grid }, beginAtZero: true } }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true } } } } }));
+    const c = document.getElementById('courses');
+    if (c) charts.push(new Chart(c, { type: 'bar', data: { labels: courses.map(x => x.label), datasets: [{ label: 'Attendance %', data: courses.map(x => x.v),
+      backgroundColor: courses.map(x => x.v >= 75 ? '#22c55e' : x.v >= 65 ? '#f59e0b' : '#ef4444'), borderRadius: 6 }] },
+      options: { indexAxis: 'y', maintainAspectRatio: false, scales: { x: { max: 100, beginAtZero: true, grid: { color: grid } }, y: { grid: { display: false } } }, plugins: { legend: { display: false } } } }));
+  }
+  draw(); document.addEventListener('fa:theme', draw);
+})();
+</script>
+}

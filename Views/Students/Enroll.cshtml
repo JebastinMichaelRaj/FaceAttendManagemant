@@ -1,0 +1,35 @@
+@model EnrollPageViewModel
+@{ ViewData["Title"] = "Enrol face"; var s = Model.Student; }
+<div class="page-head">
+  <div class="d-flex align-items-center gap-3">@Ui.Avatar(s.FullName, s.PhotoBlobName, 56)<div><h1 class="page-title">Enrol face · @s.FullName</h1><p class="page-sub">@s.RollNumber · capture @Model.MinSamples–@Model.MaxSamples samples from different angles</p></div></div>
+  <a class="ms-auto btn btn-outline-secondary" asp-action="Details" asp-route-id="@s.StudentId">Back</a>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="cam">
+      <video id="cam" playsinline muted></video><canvas id="overlay"></canvas>
+      <div class="overlay" id="cover"><div><i class="bi bi-camera-video fs-1 d-block mb-2"></i><div class="mb-3">Press <b>Start camera</b> and allow access.<br /><small class="opacity-75">Good light on the face, no hat or mask.</small></div></div></div>
+      <div class="hud"><span class="chip"><i class="bi bi-lightbulb"></i><span id="prompt">Look straight at the camera</span></span><span id="status" class="badge badge-soft bg-secondary-subtle text-secondary-emphasis ms-auto">Camera off</span></div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 mt-3 align-items-center">
+      <button class="btn btn-primary" id="btnStart"><i class="bi bi-camera-video me-1"></i>Start camera</button>
+      <button class="btn btn-gradient" id="btnCapture" disabled><i class="bi bi-camera me-1"></i>Capture sample</button>
+      <div class="form-check form-switch ms-2"><input class="form-check-input" type="checkbox" id="autoCapture" /><label class="form-check-label" for="autoCapture">Auto-capture</label></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card"><div class="card-header"><i class="bi bi-images text-primary"></i>Samples <span class="ms-auto stat-pill" id="count"></span></div>
+      <div class="card-body"><div class="sample-grid mb-3" id="samples"></div>
+        @if (Model.Faces.Count > 0) { <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="replace" checked /><label class="form-check-label" for="replace">Replace the @Model.Faces.Count existing sample(s)</label></div> }
+        else { <input type="checkbox" id="replace" hidden /> }
+        <button class="btn btn-primary w-100" id="btnSave" disabled><i class="bi bi-cloud-arrow-up me-1"></i>Save enrolment</button>
+        <p class="small text-body-secondary mt-3 mb-0"><i class="bi bi-shield-check me-1"></i>The face is stored as a 128-number template (not reversible to a photo) plus the cropped sample images in private Blob Storage.</p>
+      </div></div>
+  </div>
+</div>
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/@@vladmandic/face-api@1.7.12/dist/face-api.js"></script>
+<script src="~/js/face.js" asp-append-version="true"></script>
+<script>window.ENROLL = { studentId: @s.StudentId, min: @Model.MinSamples, max: @Model.MaxSamples, minScore: @Model.MinDetectionScore.ToString(System.Globalization.CultureInfo.InvariantCulture), doneUrl: '@Url.Action("Details", new { id = s.StudentId })' };</script>
+<script src="~/js/enroll.js" asp-append-version="true"></script>
+}

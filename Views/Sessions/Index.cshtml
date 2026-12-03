@@ -1,0 +1,23 @@
+@model SessionListViewModel
+@{ ViewData["Title"] = "Sessions"; }
+<div class="page-head"><div><h1 class="page-title">Sessions &amp; scanning</h1><p class="page-sub">A session is one class meeting. Start it, then scan faces to mark attendance.</p></div>
+  <a class="ms-auto btn btn-gradient" asp-action="Create"><i class="bi bi-plus-lg me-1"></i>New session</a></div>
+<div class="card mb-3"><div class="card-body py-3"><form method="get" class="row g-2 align-items-end">
+  <div class="col-md-3"><label class="form-label small mb-1">Course</label><select name="CourseId" class="form-select"><option value="">All</option>@foreach (var c in Model.Courses) { <option value="@c.CourseId" selected="@(Model.CourseId == c.CourseId)">@c.Code</option> }</select></div>
+  <div class="col-md-2"><label class="form-label small mb-1">Status</label><select name="Status" class="form-select"><option value="">Any</option>@foreach (var st in new[] { "Scheduled", "Open", "Closed" }) { <option selected="@(Model.Status == st)">@st</option> }</select></div>
+  <div class="col-md-3"><label class="form-label small mb-1">From</label><input type="date" name="From" value="@Model.From?.ToString("yyyy-MM-dd")" class="form-control" /></div>
+  <div class="col-md-3"><label class="form-label small mb-1">To</label><input type="date" name="To" value="@Model.To?.ToString("yyyy-MM-dd")" class="form-control" /></div>
+  <div class="col-md-1 d-grid"><button class="btn btn-primary"><i class="bi bi-funnel"></i></button></div></form></div></div>
+<div class="card">
+@if (Model.Sessions.Count == 0) { <div class="empty"><i class="bi bi-calendar2-x"></i>No sessions in this range.</div> } else {
+<div class="table-responsive"><table class="table table-hover"><thead><tr><th>Date</th><th>Course</th><th>Title</th><th>Time</th><th>Status</th><th>Attendance</th><th></th></tr></thead><tbody>
+@foreach (var s in Model.Sessions) {
+ <tr class="@(s.SessionDate.Date == DateTime.Today ? "table-active" : "")"><td class="nowrap fw-semibold">@s.SessionDate.ToString("ddd, dd MMM")</td><td><b>@s.CourseCode</b></td><td>@s.Title</td>
+ <td class="nowrap">@s.StartTime.ToString(@"hh\:mm") – @s.EndTime.ToString(@"hh\:mm")</td><td>@Ui.Badge(s.Status)</td>
+ <td style="min-width:150px">@if (s.EnrolledCount > 0) { @Ui.Percent(100m * s.PresentCount / s.EnrolledCount, 75) <small class="text-body-secondary">@s.PresentCount / @s.EnrolledCount</small> } else { <span class="text-body-tertiary">no students</span> }</td>
+ <td class="text-end nowrap">
+  @if (s.Status == "Open") { <a class="btn btn-sm btn-primary" asp-controller="Attendance" asp-action="Live" asp-route-id="@s.SessionId"><i class="bi bi-camera-video"></i> Scan</a> }
+  @if (s.Status == "Scheduled") { <form class="d-inline" asp-action="Start" asp-route-id="@s.SessionId" method="post"><button class="btn btn-sm btn-success"><i class="bi bi-play-fill"></i> Start</button></form> }
+  <a class="btn btn-sm btn-outline-secondary" asp-action="Details" asp-route-id="@s.SessionId">Open</a></td></tr> }
+</tbody></table></div> }
+</div>

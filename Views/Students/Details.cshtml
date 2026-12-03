@@ -1,0 +1,48 @@
+@model StudentDetailsViewModel
+@{ ViewData["Title"] = Model.Student.FullName; var s = Model.Student; }
+<div class="page-head">
+  <div class="d-flex align-items-center gap-3">@Ui.Avatar(s.FullName, s.PhotoBlobName, 64)<div><h1 class="page-title">@s.FullName</h1><p class="page-sub">@s.RollNumber · @(s.DepartmentName ?? "No department") @(s.YearOfStudy is { } y ? $"· Year {y}" : "") @(s.Section is { Length: > 0 } sec ? $"· Sec {sec}" : "")</p></div></div>
+  <div class="ms-auto d-flex gap-2">
+    <a class="btn btn-primary" asp-action="Enroll" asp-route-id="@s.StudentId"><i class="bi bi-camera me-1"></i>@(s.FaceCount > 0 ? "Re-enrol face" : "Enrol face")</a>
+    @if (User.IsAdmin()) { <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-id="@s.StudentId"><i class="bi bi-pencil me-1"></i>Edit</a> }
+  </div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header"><i class="bi bi-person-vcard text-primary"></i>Profile</div><div class="card-body">
+    <dl class="row mb-0 small"><dt class="col-4 text-body-secondary">Email</dt><dd class="col-8">@(s.Email ?? "–")</dd><dt class="col-4 text-body-secondary">Phone</dt><dd class="col-8">@(s.Phone ?? "–")</dd>
+      <dt class="col-4 text-body-secondary">Status</dt><dd class="col-8">@(s.IsActive ? "Active" : "Inactive")</dd><dt class="col-4 text-body-secondary">Added</dt><dd class="col-8 mb-0">@s.CreatedAt.ToString("dd MMM yyyy")</dd></dl>
+    <hr /><div class="small text-body-secondary mb-2">Courses</div>
+    @foreach (var c in Model.Courses) { <span class="stat-pill me-1 mb-1">@c.Code</span> }
+    @if (Model.Courses.Count == 0) { <span class="text-body-secondary small">Not enrolled in any course.</span> }
+  </div></div></div>
+  <div class="col-lg-8"><div class="card h-100"><div class="card-header"><i class="bi bi-person-bounding-box text-primary"></i>Enrolled face samples (@Model.Faces.Count)
+      @if (User.IsAdmin() && Model.Faces.Count > 0) { <button type="button" class="btn btn-sm btn-outline-danger ms-auto" id="eraseAll"><i class="bi bi-trash"></i> Erase face data</button> }</div>
+    <div class="card-body">
+    @if (Model.Faces.Count == 0) { <div class="empty py-4"><i class="bi bi-person-exclamation"></i>No face enrolled. This student cannot be recognised yet.</div> }
+    else { <div class="sample-grid">@foreach (var f in Model.Faces) {
+      <div class="sample" data-id="@f.FaceTemplateId"><img src="/media/faces/@f.ImageBlobName" alt="sample" loading="lazy" onerror="this.style.display='none'" />
+        @if (User.IsAdmin()) { <button type="button" class="del-sample" title="Delete sample">&times;</button> }</div> }</div> }
+  </div></div></div>
+</div>
+<div class="card"><div class="card-header"><i class="bi bi-calendar2-check text-primary"></i>Attendance report
+  <form method="get" class="ms-auto d-flex gap-2 align-items-center"><input type="date" name="from" value="@Model.From.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /><span>to</span><input type="date" name="to" value="@Model.To.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /><button class="btn btn-sm btn-primary">Go</button>
+  <a class="btn btn-sm btn-outline-secondary" asp-controller="Reports" asp-action="Export" asp-route-report="detailed" asp-route-format="xlsx" asp-route-StudentId="@s.StudentId" asp-route-From="@Model.From.ToString("yyyy-MM-dd")" asp-route-To="@Model.To.ToString("yyyy-MM-dd")"><i class="bi bi-file-earmark-excel"></i></a></form></div>
+  @if (Model.Report.Courses.Count == 0) { <div class="empty py-4">No data in this period.</div> } else {
+  <div class="table-responsive"><table class="table"><thead><tr><th>Course</th><th>Sessions</th><th>Present</th><th>Late</th><th>Excused</th><th>Absent</th><th>Attendance</th></tr></thead><tbody>
+  @foreach (var c in Model.Report.Courses) { <tr><td><b>@c.CourseCode</b> <small class="text-body-secondary">@c.CourseName</small></td><td>@c.TotalSessions</td><td>@c.Present</td><td>@c.Late</td><td>@c.Excused</td><td>@c.Absent</td><td>@Ui.Percent(c.Percentage)</td></tr> }
+  </tbody></table></div>
+  <div class="card-body pt-0"><details><summary class="small text-body-secondary mb-2" style="cursor:pointer">Session-by-session history (@Model.Report.Sessions.Count)</summary>
+    <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Date</th><th>Course</th><th>Session</th><th>Status</th><th>Method</th></tr></thead><tbody>
+    @foreach (var r in Model.Report.Sessions) { <tr><td class="nowrap">@r.SessionDate.ToString("dd MMM yyyy") @r.StartTime.ToString(@"hh\:mm")</td><td>@r.CourseCode</td><td>@r.SessionTitle</td><td>@Ui.Badge(r.Status)</td><td>@(r.Method ?? "–")</td></tr> }
+    </tbody></table></div></details></div> }
+</div>
+@section Scripts {
+<script>
+(function () {
+  const sid = @s.StudentId;
+  async function del(url, msg) { if (!confirm(msg)) return; try { await FA.api(url, { method: 'DELETE' }); location.reload(); } catch (e) { FA.toast(e.message, 'danger'); } }
+  document.querySelectorAll('.del-sample').forEach(b => b.addEventListener('click', () => del(`/api/face/${sid}/template/${b.closest('.sample').dataset.id}`, 'Delete this face sample?')));
+  document.getElementById('eraseAll')?.addEventListener('click', () => del(`/api/face/${sid}`, 'Erase ALL face data of this student? They will need to be re-enrolled.'));
+})();
+</script>
+}

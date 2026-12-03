@@ -1,0 +1,45 @@
+@model LoginViewModel
+@{ ViewData["Title"] = "Sign in"; Layout = "_Layout"; }
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-art">
+      <div class="d-flex align-items-center gap-3 position-relative">
+        <span class="brand-mark"><i class="bi bi-person-bounding-box"></i></span>
+        <span class="brand-text fs-4">Face<b class="text-white">Attend</b></span>
+      </div>
+      <div>
+        <h2>Attendance that takes<br />one glance.</h2>
+        <ul class="list-unstyled mt-4 opacity-90">
+          <li><i class="bi bi-camera-video me-2"></i>Face-recognition check-in from any webcam</li>
+          <li><i class="bi bi-lightning-charge me-2"></i>Late &amp; absent tracking, automatically</li>
+          <li><i class="bi bi-file-earmark-bar-graph me-2"></i>One-click Excel / CSV attendance reports</li>
+          <li><i class="bi bi-shield-lock me-2"></i>Private storage, audit trail, role-based access</li>
+        </ul>
+      </div>
+      <small class="position-relative opacity-75">@(ViewBag.Org ?? "FaceAttend")</small>
+    </div>
+    <div class="auth-form">
+      <h3 class="fw-bold mb-1">Welcome back</h3>
+      <p class="text-body-secondary mb-4">Sign in to manage attendance.</p>
+      <form asp-action="Login" method="post" novalidate>
+        <input type="hidden" asp-for="ReturnUrl" />
+        @if (!ViewData.ModelState.IsValid && ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+        {
+            <div class="alert alert-danger py-2"><i class="bi bi-exclamation-triangle-fill me-2"></i>@ViewData.ModelState[string.Empty]!.Errors[0].ErrorMessage</div>
+        }
+        <div class="mb-3">
+          <label asp-for="Username" class="form-label">Username</label>
+          <div class="input-group"><span class="input-group-text"><i class="bi bi-person"></i></span><input asp-for="Username" class="form-control" autocomplete="username" autofocus /></div>
+          <span asp-validation-for="Username" class="text-danger small"></span>
+        </div>
+        <div class="mb-3">
+          <label asp-for="Password" class="form-label">Password</label>
+          <div class="input-group"><span class="input-group-text"><i class="bi bi-lock"></i></span><input asp-for="Password" class="form-control" autocomplete="current-password" /></div>
+          <span asp-validation-for="Password" class="text-danger small"></span>
+        </div>
+        <div class="form-check mb-4"><input asp-for="RememberMe" class="form-check-input" /><label asp-for="RememberMe" class="form-check-label">Keep me signed in</label></div>
+        <button class="btn btn-gradient w-100 py-2" type="submit">Sign in <i class="bi bi-arrow-right ms-1"></i></button>
+      </form>
+    </div>
+  </div>
+</div>

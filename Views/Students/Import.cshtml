@@ -1,0 +1,16 @@
+@{ ViewData["Title"] = "Import students"; }
+<div class="page-head"><div><h1 class="page-title">Import students</h1><p class="page-sub">Upload a CSV to add or update many students at once.</p></div><a class="ms-auto btn btn-outline-secondary" asp-action="Index">Back</a></div>
+<div class="row g-3"><div class="col-lg-6"><div class="card"><div class="card-body">
+  <form asp-action="Import" method="post" enctype="multipart/form-data">
+    <label class="form-label">CSV file (max 1 MB, 2000 rows)</label>
+    <input type="file" name="file" accept=".csv,text/csv" class="form-control mb-3" required />
+    <button class="btn btn-primary"><i class="bi bi-upload me-1"></i>Import</button>
+  </form>
+  @if (TempData["ImportErrors"] is string errs) { <div class="alert alert-warning mt-3 mb-0"><b>Some rows were skipped:</b><pre class="mb-0 small" style="white-space:pre-wrap">@errs</pre></div> }
+</div></div></div>
+<div class="col-lg-6"><div class="card"><div class="card-header"><i class="bi bi-info-circle text-primary"></i>Format</div><div class="card-body">
+<p class="small">First row = header. <code>RollNumber</code> and <code>FullName</code> are required. Existing roll numbers are <b>not</b> overwritten and are reported as duplicates.</p>
+<pre class="small p-3 rounded" style="background:var(--fa-bg)">RollNumber,FullName,Email,Phone,Department,Year,Section
+CSE2401,Priya Verma,priya@example.edu,9876500001,CSE,2,A
+CSE2402,Rahul Das,rahul@example.edu,,CSE,2,B</pre>
+<p class="small mb-0"><code>Department</code> is the department <b>code</b> (see Departments page).</p></div></div></div></div>

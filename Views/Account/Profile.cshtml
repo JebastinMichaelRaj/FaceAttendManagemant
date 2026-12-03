@@ -1,0 +1,11 @@
+@model ChangePasswordViewModel
+@{ ViewData["Title"] = "Change password"; }
+<div class="page-head"><div><h1 class="page-title">Change password</h1><p class="page-sub">Signed in as <b>@User.Username()</b></p></div></div>
+<div class="card" style="max-width:520px"><div class="card-body">
+<form asp-action="Profile" method="post">
+  <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+  <div class="mb-3"><label asp-for="CurrentPassword" class="form-label"></label><input asp-for="CurrentPassword" class="form-control" autocomplete="current-password" /><span asp-validation-for="CurrentPassword" class="text-danger small"></span></div>
+  <div class="mb-3"><label asp-for="NewPassword" class="form-label"></label><input asp-for="NewPassword" class="form-control" autocomplete="new-password" /><span asp-validation-for="NewPassword" class="text-danger small"></span></div>
+  <div class="mb-4"><label asp-for="ConfirmPassword" class="form-label"></label><input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" /><span asp-validation-for="ConfirmPassword" class="text-danger small"></span></div>
+  <button class="btn btn-primary">Update password</button>
+</form></div></div>
