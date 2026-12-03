@@ -391,3 +391,7 @@ Runtime settings (UI → *Settings & Audit*, stored in table `Settings`): `Match
 * Recognition accuracy depends on lighting and camera quality; very large classes work best with the camera at the door and one student at a time.
 * Single-instance in-memory gallery cache: if you scale out to several servers, add a shared cache or a version stamp checked per request.
 * Ideas: parent e-mail/SMS alerts for low attendance, QR fallback, timetable import, leave-request workflow, multi-campus tenancy, REST API for mobile apps.
+
+
+<img width="3200" height="2610" alt="FaceAttend-dashboard (1)" src="https://github.com/user-attachments/assets/2d31b6c1-82a1-4149-b32c-e209e2d99601" />
+
